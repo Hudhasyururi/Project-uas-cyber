@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>MINI-SOC</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="console-wrap">
+  <aside class="left-rail">
+    <a class="rail-head" href="#overview">
+      <span class="rail-mark">MS</span>
+      <span>
+        <span class="rail-title">MINI-SOC</span>
+        <span class="rail-sub">LOW-GLARE CONSOLE</span>
+      </span>
+    </a>
+
+    <div class="rail-sec">Website</div>
+    <nav class="rail-list">
+      <a class="rail-link" href="/"><span class="rail-num">00</span>Home Portal</a>
+    </nav>
+
+    <div class="rail-sec">Workspace</div>
+    <nav class="rail-list">
+      <a class="rail-link active" href="#overview"><span class="rail-num">01</span>Overview</a>
+      <a class="rail-link" href="#simulator"><span class="rail-num">02</span>Attack simulator</a>
+      <a class="rail-link" href="#alerts"><span class="rail-num">03</span>Alert feed</a>
+      <a class="rail-link" href="#analytics"><span class="rail-num">04</span>Analytics</a>
+      <a class="rail-link" href="#blocked"><span class="rail-num">05</span>Blocked IPs</a>
+      <a class="rail-link" href="#logs"><span class="rail-num">06</span>Security logs</a>
+    </nav>
+
+    <div class="rail-sec">System</div>
+    <nav class="rail-list">
+      <a class="rail-link" href="#settings"><span class="rail-num">07</span>Detection settings</a>
+    </nav>
+
+    <div class="rail-foot">
+      <div class="env-box">
+        <div>
+          <div class="env-name"><span class="dot-soft"></span>LOCAL LAB</div>
+          <div class="env-desc">Kelompok 05 &middot; UAS</div>
+        </div>
+        <span class="env-badge">READY</span>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main-col">
+    <header class="top-strip">
+      <span>WORKSPACE // SECURITY OVERVIEW</span>
+      <div class="top-strip-right">
+        <span class="online-chip"><span class="dot-soft"></span>SYSTEM ONLINE</span>
+        <span class="top-strip-env">DEVELOPMENT ENVIRONMENT</span>
+        <a href="/admin/logout" style="color:#d4dae2;text-decoration:none;font-size:11px;border:1px solid #323946;padding:6px 10px;border-radius:4px">LOGOUT</a>
+      </div>
+    </header>
+
+    <section id="overview" class="sec-banner">
+      <div>
+        <div class="eyebrow-tag">Security Operations &middot; Overview</div>
+        <h1>Security overview</h1>
+        <p>Ringkasan aktivitas, deteksi ancaman, dan status pemblokiran pada lingkungan lokal.</p>
+      </div>
+      <div class="refresh-pill">
+        <span class="dot-soft"></span>
+        DATA REFRESH <b>3 SEC</b>
+      </div>
+    </section>
+
+    <section class="metrics-row" aria-label="Security metrics">
+      <article class="m-card">
+        <div class="m-top"><span>FAILED LOGINS</span><span>01</span></div>
+        <strong class="m-num" id="failed">0</strong>
+        <span class="m-sub">Recorded authentication failures</span>
+      </article>
+      <article class="m-card">
+        <div class="m-top"><span>DETECTED ATTACKS</span><span>02</span></div>
+        <strong class="m-num" id="attacks">0</strong>
+        <span class="m-sub">Events matching detection rules</span>
+      </article>
+      <article class="m-card">
+        <div class="m-top"><span>SUSPICIOUS IPs</span><span>03</span></div>
+        <strong class="m-num" id="suspicious">0</strong>
+        <span class="m-sub">Unique flagged source addresses</span>
+      </article>
+      <article class="m-card m-card--warn">
+        <div class="m-top"><span>BLOCKED IPs</span><span>04</span></div>
+        <strong class="m-num" id="blocked-count">0</strong>
+        <span class="m-sub">Application-level restrictions</span>
+      </article>
+      <article class="m-card m-card--alert">
+        <div class="m-top"><span>ACTIVE ALERTS</span><span>05</span></div>
+        <strong class="m-num" id="active-alerts">0</strong>
+        <span class="m-sub">Alerts in the event store</span>
+      </article>
+    </section>
+
+    <section id="simulator" class="card-box">
+      <div class="card-top">
+        <div>
+          <div class="eyebrow-tag">Red Team &middot; Test Environment</div>
+          <h2>Attack simulator</h2>
+          <p>Generate controlled events to validate the detection pipeline.</p>
+        </div>
+        <span class="tag-muted">SYNTHETIC EVENTS ONLY</span>
+      </div>
+      <div class="row g-3 align-items-end">
+        <div class="col-lg-3 col-md-6">
+          <label class="f-label" for="sim-ip">SOURCE IP</label>
+          <input id="sim-ip" class="f-input" value="192.0.2.55">
+        </div>
+        <div class="col-lg-3 col-md-6">
+          <label class="f-label" for="sim-mode">SIMULATION MODE</label>
+          <select id="sim-mode" class="f-select">
+            <option value="brute_force">Brute-force SSH</option>
+            <option value="failed_login">Failed login</option>
+            <option value="scan">Directory scan</option>
+          </select>
+        </div>
+        <div class="col-lg-2 col-md-4">
+          <label class="f-label" for="sim-count">ATTEMPTS</label>
+          <input id="sim-count" type="number" min="1" max="500" value="8" class="f-input">
+        </div>
+        <div class="col-lg-2 col-md-4">
+          <label class="f-label" for="sim-interval">INTERVAL (SEC)</label>
+          <input id="sim-interval" type="number" min="0.05" step="0.05" value="0.15" class="f-input">
+        </div>
+        <div class="col-lg-2 col-md-4 d-flex gap-2">
+          <button type="button" class="btn-ui btn-ui--primary flex-fill" onclick="startSim()">Run</button>
+          <button type="button" class="btn-ui btn-ui--sub flex-fill" onclick="stopSim()">Stop</button>
+        </div>
+      </div>
+      <div class="sim-line">
+        <span class="dot-soft"></span>
+        <span id="sim-status">Idle</span>
+      </div>
+    </section>
+
+    <section id="alerts" class="card-box">
+      <div class="card-top">
+        <div>
+          <div class="eyebrow-tag">Blue Team &middot; Detection</div>
+          <h2>Live alert feed</h2>
+          <p>Kelola alert yang tercatat. Menghapus alert tidak menghapus Security Logs atau riwayat percobaan. Setiap halaman menampilkan 10 alert terpisah.</p>
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <span class="tag-muted" id="alert-page-badge">10 / PAGE</span>
+          <button type="button" class="btn-ui btn-ui--danger btn-ui--xs" onclick="clearAlerts()">All Delete</button>
+        </div>
+      </div>
+      <div class="tbl-scroll">
+        <table class="ui-table">
+          <thead>
+            <tr>
+              <th>NO</th>
+              <th>TIMESTAMP</th>
+              <th>SOURCE IP</th>
+              <th>EVENT TYPE</th>
+              <th>SEVERITY</th>
+              <th>DETAILS</th>
+              <th>RESPONSE</th>
+              <th>MANAGE</th>
+            </tr>
+          </thead>
+          <tbody id="alert-rows"></tbody>
+        </table>
+      </div>
+      <div class="pager-bar" id="alert-pager">
+        <div class="pager-info" id="alert-pager-info">Halaman 1 &middot; 0 alert</div>
+        <div class="pager-btns" id="alert-pager-buttons"></div>
+      </div>
+    </section>
+
+    <section id="analytics" class="charts-grid">
+      <div class="card-box chart-box">
+        <div class="card-top">
+          <div>
+            <div class="eyebrow-tag">Event Volume</div>
+            <h2>Failed login trend</h2>
+          </div>
+          <span class="tag-muted">BY HOUR</span>
+        </div>
+        <div class="chart-canvas-wrap">
+          <canvas id="trend"></canvas>
+        </div>
+      </div>
+
+      <div class="card-box chart-box">
+        <div class="card-top">
+          <div>
+            <div class="eyebrow-tag">Source Analysis</div>
+            <h2>Top attacker IPs</h2>
+          </div>
+          <span class="tag-muted">ATTEMPTS</span>
+        </div>
+        <div class="chart-canvas-wrap">
+          <canvas id="topips"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section id="blocked" class="card-box">
+      <div class="card-top">
+        <div>
+          <div class="eyebrow-tag">Response &middot; Access Control</div>
+          <h2>Blocked IP management</h2>
+          <p>Review automatically detected addresses or apply a manual restriction.</p>
+        </div>
+        <span class="tag-muted">FLASK APPLICATION LAYER</span>
+      </div>
+
+      <div class="sub-strip row g-2 align-items-end">
+        <div class="col-md-3">
+          <label class="f-label" for="block-ip">IP ADDRESS</label>
+          <input id="block-ip" class="f-input" placeholder="e.g. 192.0.2.77">
+        </div>
+        <div class="col-md-6">
+          <label class="f-label" for="block-reason">REASON</label>
+          <input id="block-reason" class="f-input" placeholder="Reason for blocking">
+        </div>
+        <div class="col-md-3">
+          <button type="button" class="btn-ui btn-ui--primary w-100" onclick="manualBlock()">+ Block address</button>
+        </div>
+      </div>
+
+      <div class="tbl-scroll">
+        <table class="ui-table">
+          <thead>
+            <tr>
+              <th>IP ADDRESS</th>
+              <th>DETECTION</th>
+              <th>ATTEMPTS</th>
+              <th>REASON</th>
+              <th>BLOCKED AT</th>
+              <th>SOURCE</th>
+              <th>ACTION</th>
+            </tr>
+          </thead>
+          <tbody id="blocked-rows"></tbody>
+        </table>
+      </div>
+
+      <div class="check-box">
+        <div>
+          <div class="eyebrow-tag">Control Check</div>
+          <h3>Blocking verification</h3>
+          <p>Test apakah alamat yang dipilih ditolak oleh endpoint terproteksi.</p>
+          <code>GET /protected?test_ip=IP</code>
+          <small>Identity override hanya diterima dari koneksi loopback.</small>
+        </div>
+        <div>
+          <label class="f-label" for="verify-ip">TEST IP ADDRESS</label>
+          <div class="d-flex gap-2">
+            <input id="verify-ip" class="f-input" placeholder="IP simulasi untuk diuji">
+            <button type="button" class="btn-ui btn-ui--sub" onclick="verifyAccess()">Run check</button>
+          </div>
+          <pre id="verify-result" class="check-out">Belum diuji.</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="logs" class="card-box">
+      <div class="card-top">
+        <div>
+          <div class="eyebrow-tag">Audit Trail</div>
+          <h2>Security logs</h2>
+        </div>
+        <span class="tag-muted">DATABASE EVENTS</span>
+      </div>
+
+      <div class="sub-strip row g-2 align-items-end">
+        <div class="col-md-3">
+          <input id="filter-ip" class="f-input" placeholder="Filter IP">
+        </div>
+        <div class="col-md-3">
+          <select id="filter-type" class="f-select">
+            <option value="">All event types</option>
+            <option>failed_login</option>
+            <option>ip_blocked</option>
+            <option>ip_unblocked</option>
+            <option>directory_scan</option>
+            <option>access_denied</option>
+            <option>access_allowed</option>
+            <option>client_login_success</option>
+            <option>client_login_failed</option>
+            <option>client_ip_temporary_blocked</option>
+            <option>client_login_rate_limited</option>
+            <option>access_denied</option>
+            <option>training_login_interaction</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <input id="filter-q" class="f-input" placeholder="Search message">
+        </div>
+        <div class="col-md-2">
+          <button type="button" class="btn-ui btn-ui--sub w-100" onclick="loadLogs()">Apply filters</button>
+        </div>
+      </div>
+
+      <div class="tbl-scroll">
+        <table class="ui-table">
+          <thead>
+            <tr>
+              <th>TIMESTAMP</th>
+              <th>EVENT TYPE</th>
+              <th>SOURCE IP</th>
+              <th>USERNAME</th>
+              <th>MESSAGE</th>
+            </tr>
+          </thead>
+          <tbody id="log-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="settings" class="card-box">
+      <div class="card-top">
+        <div>
+          <div class="eyebrow-tag">Detection Policy</div>
+          <h2>Detection settings</h2>
+          <p>Atur berapa kali gagal login client dan berapa lama IP diblokir sementara.</p>
+        </div>
+      </div>
+      <div class="row g-3 align-items-end">
+        <div class="col-md-3">
+          <label class="f-label" for="threshold">FAILED ATTEMPTS THRESHOLD</label>
+          <input id="threshold" type="number" class="f-input" value="5">
+        </div>
+        <div class="col-md-3">
+          <label class="f-label" for="window">WINDOW (SECONDS)</label>
+          <input id="window" type="number" class="f-input" value="60">
+        </div>
+        <div class="col-md-3">
+          <label class="f-label" for="block-seconds">BLOCK DURATION (SECONDS)</label>
+          <input id="block-seconds" type="number" class="f-input" value="60">
+        </div>
+        <div class="col-md-3">
+          <button type="button" class="btn-ui btn-ui--primary w-100" onclick="saveSettings()">Save policy</button>
+        </div>
+      </div>
+      <div class="policy-line">
+        RULE
+        <span id="policy-summary">Setelah 5 kegagalan dalam 60 detik, IP diblokir selama 60 detik lalu dibuka otomatis.</span>
+      </div>
+    </section>
+
+    <footer class="foot-bar">
+      <span>MINI-SOC / KELOMPOK 05</span>
+      <span>LOCAL LABORATORY &middot; EDUCATIONAL USE</span>
+    </footer>
+  </main>
+</div>
+<script src="/static/js/app.js"></script>
+<a href="/admin/logout" style="position:fixed;right:18px;top:14px;z-index:9999;padding:9px 13px;background:#252d38;border:1px solid #465363;border-radius:6px;color:#d4dae2;text-decoration:none;font:12px sans-serif">Logout Admin</a>
+</body>
+</html>
