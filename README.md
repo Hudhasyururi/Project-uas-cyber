@@ -12,10 +12,6 @@ Dashboard SOC sederhana berbasis Flask untuk memantau log SSH, Apache, dan Suric
   - **Dashboard Admin:** Monitoring, manajemen blokir ip, dan pengaturan
   - **Portal Client (Lab):** Simulasi pengujian lab
 
-## Pratinjau
-
-<!-- Opsional: tambahkan screenshot tampilan dashboard di sini -->
-![Dashboard Preview](docs/screenshot.png)
 
 ## Prasyarat
 
