@@ -53,7 +53,7 @@ def test_client_failed_login_is_logged_and_threshold_blocks(app):
     browser = app.test_client()
     for _ in range(5):
         response = browser.post("/api/lab-login", json={"username": "attacker", "password": "wrong"})
-    assert response.status_code == 403
+    assert response.status_code == 429
     from app.database import get_db
     db = get_db(app.config["DATABASE_PATH"])
     assert db.execute("SELECT COUNT(*) FROM attack_attempts").fetchone()[0] == 5
