@@ -17,7 +17,7 @@ Dashboard SOC sederhana berbasis Flask untuk memantau log SSH, Apache, dan Suric
 
 - Linux (Debian/Ubuntu) atau WSL
 - Python 3.10 atau lebih baru
-- Layanan sumber log (sesuaikan dengan yang dipantau):
+- Layanan sumber log yang akan dipantau :
   - `openssh-server` (untuk `/var/log/auth.log`)
   - `apache2` (untuk `/var/log/apache2/access.log` dan `error.log`)
   - `suricata` (untuk `/var/log/suricata/eve.json`)
