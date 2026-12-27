@@ -5,12 +5,12 @@ Dashboard SOC sederhana berbasis Flask untuk memantau log SSH, Apache, dan Suric
 ## Fitur Utama
 
 - **Pemantauan Log Real-time:** Membaca log SSH (`auth.log`), Apache (`access.log`, `error.log`), dan Suricata (`eve.json`) secara berkala.
-- **Deteksi Ancaman:** Mendeteksi percobaan brute-force SSH serta `<tambahkan jenis alert/anomali dari Apache & Suricata yang didukung>`.
-- **Pemblokiran IP:** `<jelaskan singkat apakah otomatis atau manual, serta berbasis firewall atau simulasi DB>`.
+- **Deteksi Ancaman:** Mendeteksi percobaan brute-force SSH 
+- **Pemblokiran IP:** Saat user melakukan login berulang kali otomatis memblokir ip
 - **Notifikasi Telegram (Opsional):** Mengirim peringatan ke Telegram saat serangan terdeteksi.
 - **Portal Multi-Peran:**
-  - **Dashboard Admin:** `<ringkas fitur admin, mis. monitoring, manajemen blokir IP, pengaturan>`.
-  - **Portal Client (Lab):** `<ringkas fitur client, mis. simulasi/pengujian lab, lihat status tertentu>`.
+  - **Dashboard Admin:** Monitoring, manajemen blokir ip, dan pengaturan
+  - **Portal Client (Lab):** Simulasi pengujian lab
 
 ## Pratinjau
 
@@ -25,16 +25,11 @@ Dashboard SOC sederhana berbasis Flask untuk memantau log SSH, Apache, dan Suric
   - `openssh-server` (untuk `/var/log/auth.log`)
   - `apache2` (untuk `/var/log/apache2/access.log` dan `error.log`)
   - `suricata` (untuk `/var/log/suricata/eve.json`)
-- Utilitas firewall untuk fitur blokir IP: `<mis. iptables / ufw / nftables>`
-
-> **Catatan:** Tandai layanan mana saja yang sudah diinstal otomatis oleh `setup_debian.sh` dan mana yang harus dipasang manual.
->
-> **Catatan khusus WSL:** Layanan seperti `rsyslog`, SSH, Apache, dan Suricata biasanya tidak aktif secara default di WSL sehingga file `/var/log/auth.log` bisa jadi belum tersedia. Pastikan layanan sudah dijalankan atau arahkan path log di `.env` ke file log lab/dummy yang digunakan.
-
+  
 ## Hak Akses
 
 - Membaca `/var/log/auth.log` dan `/var/log/suricata/eve.json` umumnya memerlukan hak akses `root`/`sudo` atau keanggotaan grup `adm` (`sudo usermod -aG adm $USER`).
-- Menjalankan perintah pemblokiran IP di level firewall juga memerlukan hak akses `sudo`/`root`. `<Jelaskan apakah ./start.sh perlu dijalankan dengan sudo atau user biasa.>`.
+- Menjalankan perintah pemblokiran IP di level firewall juga memerlukan hak akses `sudo`/`root`. 
 
 ## Struktur Proyek
 
@@ -58,7 +53,7 @@ mini-soc-dashboard/
 
 2. **Buat file `.env` di root proyek:**
 
-   Jika tersedia template `.env.example`, salin dengan `cp .env.example .env`. Jika belum ada, buat file `.env` baru dengan isi berikut (pastikan tidak ada spasi di awal baris dan komentar diletakkan pada baris terpisah):
+
 
    ```env
    SECRET_KEY=<isi-dengan-string-acak-panjang>
@@ -108,8 +103,7 @@ mini-soc-dashboard/
      - Username: `<isi-username-admin>`
      - Password: nilai `ADMIN_PASSWORD` pada file `.env`
    - **Login Client (Portal Lab):** `http://127.0.0.1:5000/client/login`
-     - `<Jelaskan akun default client atau cara mendaftar/membuat akun client>`
-
+     
 6. **Cek status & menghentikan aplikasi:**
 
    - Untuk menghentikan aplikasi:
@@ -144,14 +138,13 @@ mini-soc-dashboard/
 | `TELEGRAM_CHAT_ID` | Tidak | ID chat/grup tujuan notifikasi Telegram. Biarkan kosong jika notifikasi tidak dipakai. |
 | `ADMIN_PASSWORD` | Ya (sangat disarankan) | Password akun admin. Jika dikosongkan, aplikasi memakai password bawaan kode (`<sebutkan atau sarankan selalu diisi>`). |
 
-> `<Jelaskan apakah aplikasi tetap berjalan normal jika salah satu file log (mis. Suricata atau Apache) belum ada/belum terpasang.>`
 
 ## Pemblokiran IP (Blocking & Unblocking)
 
-- **Mekanisme:** `<Jelaskan apakah blokir menggunakan iptables/ufw/nftables atau pencatatan di database saja.>`
-- **Durasi blokir:** `<mis. permanen sampai dibuka manual / X menit>`.
-- **Whitelist:** Pastikan IP localhost (`127.0.0.1`) dan IP SSH/admin kamu masuk daftar aman (*whitelist*) agar tidak terkunci dari server sendiri. `<Jelaskan apakah whitelist otomatis ada di kode atau cara mengaturnya.>`
-- **Membuka blokir (Unblock IP):** `<Sebutkan cara unblock dari dashboard atau perintah terminal, mis. sudo ufw delete deny from <IP> atau iptables.>`.
+- Mekanisme: Pemblokiran dilakukan pada level aplikasi dengan menyimpan status IP di database (blocked_ips), bukan menggunakan iptables, UFW, atau nftables.
+- Durasi blokir: Mendukung blokir sementara (otomatis terbuka setelah waktu tertentu) dan blokir permanen hingga dibuka oleh administrator.
+- Whitelist: Belum tersedia whitelist otomatis. Disarankan agar 127.0.0.1 dan IP administrator/SSH tidak dimasukkan ke daftar blokir.
+- Membuka blokir (Unblock IP): Dilakukan melalui dashboard aplikasi atau dengan mengubah status IP di database menjadi tidak aktif
 
 ## Cara Menguji Sistem (Lingkungan Lab)
 
@@ -167,14 +160,3 @@ Lakukan pengujian hanya pada server/VM lab milik sendiri yang terisolasi:
 - **Port `5000` sudah digunakan:** Ubah nilai `PORT` di `.env` atau cek proses yang memakai port tersebut dengan `ss -tulpn | grep 5000`.
 - **Aplikasi tidak bisa diakses / error saat startup:** Periksa log error aplikasi di `<isi lokasi file log aplikasi, mis. logs/app.log>`.
 - **Reset database:** `<Jelaskan langkah aman mereset DB, mis. hentikan aplikasi, hapus file .db atau jalankan skrip migrasi ulang.>`.
-
-## Catatan Keamanan
-
-- **Jangan commit file `.env` ke repositori Git.** Pastikan `.env` sudah terdaftar di dalam `.gitignore`.
-- **Ganti password default sebelum dijalankan** dengan password yang kuat dan unik. Jika `ADMIN_PASSWORD` tidak diisi, aplikasi akan memakai password bawaan dari kode.
-- Setelah mengubah `.env`, restart aplikasi dengan `./stop.sh` lalu `./start.sh`.
-- Gunakan fitur pengujian dan portal lab hanya pada sistem atau jaringan yang kamu miliki atau memiliki izin resmi untuk diuji.
-
-## Lisensi
-
-Proyek ini menggunakan lisensi `<mis. MIT / GPL-3.0 / belum ditentukan>`.
