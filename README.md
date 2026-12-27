@@ -1,41 +1,44 @@
 # Mini-SOC Dashboard
 
-Dashboard SOC sederhana berbasis Flask untuk memantau log SSH, Apache, dan Suricata. Dashboard ini mendeteksi serangan brute-force dan memblokir IP yang mencurigakan.
+Dashboard SOC (Security Operations Center) sederhana berbasis Flask untuk memantau log SSH, Apache, dan Suricata, mendeteksi serangan brute-force, serta memblokir IP yang mencurigakan di tingkat aplikasi.
 
 ## Fitur Utama
 
-- **Pemantauan Log Real-time:** Membaca log SSH (`auth.log`), Apache (`access.log`, `error.log`), dan Suricata (`eve.json`) secara berkala.
-- **Deteksi Ancaman:** Mendeteksi percobaan brute-force SSH 
-- **Pemblokiran IP:** Saat user melakukan login berulang kali otomatis memblokir ip
-- **Notifikasi Telegram (Opsional):** Mengirim peringatan ke Telegram saat serangan terdeteksi.
-- **Portal Multi-Peran:**
-  - **Dashboard Admin:** Monitoring, manajemen blokir ip, dan pengaturan
-  - **Portal Client (Lab):** Simulasi pengujian lab
-
+- **Pemantauan log berkala:** membaca `auth.log` (SSH), `access.log` (Apache), dan `eve.json` (Suricata).
+- **Deteksi brute-force:** dari log SSH dan halaman login client. Log Apache dan Suricata hanya dicatat sebagai event.
+- **Pemblokiran IP otomatis:** setelah jumlah login gagal mencapai ambang batas.
+- **Notifikasi Telegram (opsional):** dikirim saat terjadi pemblokiran otomatis.
+- **Portal multi-peran:**
+  - **Dashboard Admin:** monitoring, blokir/buka blokir IP, dan pengaturan.
+  - **Portal Client (Lab):** halaman login untuk simulasi pengujian.
 
 ## Prasyarat
 
 - Linux (Debian/Ubuntu) atau WSL
 - Python 3.10 atau lebih baru
-- Layanan sumber log yang akan dipantau :
-  - `openssh-server` (untuk `/var/log/auth.log`)
-  - `apache2` (untuk `/var/log/apache2/access.log` dan `error.log`)
-  - `suricata` (untuk `/var/log/suricata/eve.json`)
-  
-## Hak Akses
+- Opsional, jika ingin memantau log sistem:
+  - `openssh-server` untuk `/var/log/auth.log`
+  - `apache2` untuk `/var/log/apache2/access.log`
+  - `suricata` untuk `/var/log/suricata/eve.json`
 
-- Membaca `/var/log/auth.log` dan `/var/log/suricata/eve.json` umumnya memerlukan hak akses `root`/`sudo` atau keanggotaan grup `adm` (`sudo usermod -aG adm $USER`).
-- Menjalankan perintah pemblokiran IP di level firewall juga memerlukan hak akses `sudo`/`root`. 
+Untuk membaca log sistem, user mungkin perlu dimasukkan ke grup `adm`, lalu login ulang:
+
+```bash
+sudo usermod -aG adm $USER
+```
 
 ## Struktur Proyek
 
 ```text
-mini-soc-dashboard/
-├── setup_debian.sh   # Instalasi dependensi & persiapan awal/database
+Project-uas-cyber/
+├── app/              # Aplikasi Flask (deteksi, blokir, halaman web)
+├── tests/            # Pengujian otomatis
+├── scripts/          # Skrip pengecekan lingkungan
+├── run.py            # Titik masuk aplikasi
+├── requirements.txt  # Daftar pustaka Python
+├── setup_debian.sh   # Instalasi dependensi
 ├── start.sh          # Menjalankan aplikasi
-├── stop.sh           # Menghentikan aplikasi
-├── .env              # Konfigurasi environment (jangan di-commit ke Git)
-└── <folder/file lain> # Modul pemantau log, Flask app, template, database
+└── stop.sh           # Menghentikan aplikasi
 ```
 
 ## Cara Menjalankan
@@ -43,40 +46,41 @@ mini-soc-dashboard/
 1. **Clone repositori dan masuk ke folder proyek:**
 
    ```bash
-   git clone <url-repositori-kamu>
-   cd mini-soc-dashboard
+   git clone https://github.com/Hudhasyururi/Project-uas-cyber.git
+   cd Project-uas-cyber
    ```
 
-2. **Buat file `.env` di root proyek:**
-
-
+2. **Buat file `.env` di folder proyek:**
 
    ```env
-   SECRET_KEY=<isi-dengan-string-acak-panjang>
-   DATABASE_URL=<contoh: sqlite:///mini_soc.db>
+   SECRET_KEY=ganti_dengan_string_acak_panjang
+   # Kosongkan untuk memakai SQLite lokal
+   DATABASE_URL=
    HOST=127.0.0.1
    PORT=5000
    DEBUG=false
    FAILED_THRESHOLD=5
    WINDOW_SECONDS=60
+   LOCKOUT_SECONDS=60
    MONITOR_INTERVAL=2
    SSH_AUTH_LOG=/var/log/auth.log
    APACHE_ACCESS_LOG=/var/log/apache2/access.log
-   APACHE_ERROR_LOG=/var/log/apache2/error.log
    SURICATA_EVE_LOG=/var/log/suricata/eve.json
    TELEGRAM_BOT_TOKEN=
    TELEGRAM_CHAT_ID=
-   # Ganti password di bawah sebelum dijalankan
+   ADMIN_USERNAME=admin
    ADMIN_PASSWORD=ganti_dengan_password_kuat
+   CLIENT_USERNAME=client
+   CLIENT_PASSWORD=ganti_dengan_password_client
    ```
 
-   Untuk membuat `SECRET_KEY` yang aman, kamu bisa menjalankan:
+   Untuk membuat `SECRET_KEY`:
 
    ```bash
    python3 -c "import secrets; print(secrets.token_hex(32))"
    ```
 
-3. **Install dependensi dan siapkan database:**
+3. **Install dependensi:**
 
    ```bash
    chmod +x setup_debian.sh start.sh stop.sh
@@ -89,70 +93,63 @@ mini-soc-dashboard/
    ./start.sh
    ```
 
-   *(Tambahkan `sudo` jika aplikasi membutuhkan akses langsung ke log sistem dan firewall.)*
+5. **Buka di browser:**
 
-5. **Akses melalui browser:**
+   - Login Admin: `http://127.0.0.1:5000/admin/login`
+   - Login Client: `http://127.0.0.1:5000/client/login`
 
-   Buka `http://127.0.0.1:5000`.
+   Gunakan username dan password sesuai file `.env`. Buka halaman client di jendela Incognito agar sesinya terpisah dari admin.
 
-   - **Login Admin:** `http://127.0.0.1:5000/admin/login`
-     - Username: `<isi-username-admin>`
-     - Password: nilai `ADMIN_PASSWORD` pada file `.env`
-   - **Login Client (Portal Lab):** `http://127.0.0.1:5000/client/login`
-     
-6. **Cek status & menghentikan aplikasi:**
+6. **Hentikan aplikasi** (dari terminal lain, atau tekan `Ctrl+C`):
 
-   - Untuk menghentikan aplikasi:
-
-     ```bash
-     ./stop.sh
-     ```
-
-   - Untuk mengecek apakah aplikasi sedang berjalan:
-
-     ```bash
-     ps aux | grep -E "python|flask|gunicorn" | grep -v grep
-     ```
+   ```bash
+   ./stop.sh
+   ```
 
 ## Penjelasan Variabel `.env`
 
-| Variabel | Wajib | Keterangan & Contoh |
-|---|---|---|
-| `SECRET_KEY` | Ya | Kunci rahasia Flask untuk sesi dan keamanan. Gunakan string acak panjang. |
-| `DATABASE_URL` | `<Ya/Opsional>` | URL koneksi database. Jenis yang didukung: `<mis. SQLite/PostgreSQL>`. Contoh: `sqlite:///mini_soc.db`. Default jika kosong: `<isi default atau hapus jika wajib>`. |
-| `HOST` | Ya | Alamat IP bind server (`127.0.0.1` hanya lokal; `0.0.0.0` membuka akses dari jaringan lain—gunakan firewall dan HTTPS jika diekspos). |
-| `PORT` | Ya | Port aplikasi (default `5000`). |
-| `DEBUG` | Ya | Mode debug Flask (`true`/`false`). **Jangan** set ke `true` di server produksi. |
-| `FAILED_THRESHOLD` | Ya | Jumlah percobaan login gagal dalam rentang waktu tertentu sebelum memicu alert/blokir (default `5`). |
-| `WINDOW_SECONDS` | Ya | Rentang waktu perhitungan (dalam detik) untuk `FAILED_THRESHOLD` (default `60`). |
-| `MONITOR_INTERVAL` | Ya | Interval pembacaan log dalam detik (default `2`). |
-| `SSH_AUTH_LOG` | `<Ya/Opsional>` | Path log autentikasi SSH (`/var/log/auth.log`). |
-| `APACHE_ACCESS_LOG` | `<Ya/Opsional>` | Path log akses Apache (`/var/log/apache2/access.log`). |
-| `APACHE_ERROR_LOG` | `<Ya/Opsional>` | Path log error Apache (`/var/log/apache2/error.log`). |
-| `SURICATA_EVE_LOG` | `<Ya/Opsional>` | Path log JSON Suricata (`/var/log/suricata/eve.json`). |
-| `TELEGRAM_BOT_TOKEN` | Tidak | Token bot Telegram dari `@BotFather`. Biarkan kosong jika notifikasi tidak dipakai. |
-| `TELEGRAM_CHAT_ID` | Tidak | ID chat/grup tujuan notifikasi Telegram. Biarkan kosong jika notifikasi tidak dipakai. |
-| `ADMIN_PASSWORD` | Ya (sangat disarankan) | Password akun admin. Jika dikosongkan, aplikasi memakai password bawaan kode (`<sebutkan atau sarankan selalu diisi>`). |
+| Variabel | Keterangan |
+|---|---|
+| `SECRET_KEY` | Kunci rahasia untuk sesi login. Wajib diisi. |
+| `DATABASE_URL` | Alamat PostgreSQL. Kosongkan untuk memakai SQLite (`data/minisoc.db`). |
+| `HOST` | `127.0.0.1` hanya bisa diakses dari komputer sendiri. `0.0.0.0` membuka akses dari jaringan lain. |
+| `PORT` | Port aplikasi. |
+| `DEBUG` | Mode debug. Biarkan `false`. |
+| `FAILED_THRESHOLD` | Jumlah login gagal sebelum IP diblokir. |
+| `WINDOW_SECONDS` | Rentang waktu penghitungan login gagal (detik). |
+| `LOCKOUT_SECONDS` | Lama blokir otomatis dari login web (detik). |
+| `MONITOR_INTERVAL` | Jeda pembacaan log (detik). |
+| `SSH_AUTH_LOG`, `APACHE_ACCESS_LOG`, `SURICATA_EVE_LOG` | Lokasi file log. |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Opsional. Kosongkan jika tidak memakai Telegram. |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | Akun admin. |
+| `CLIENT_USERNAME`, `CLIENT_PASSWORD` | Akun client untuk pengujian. |
 
+Ambang batas, rentang waktu, dan lama blokir yang disimpan lewat dashboard akan menggantikan nilai di `.env`.
 
-## Pemblokiran IP (Blocking & Unblocking)
+## Pemblokiran IP
 
-- Mekanisme: Pemblokiran dilakukan pada level aplikasi dengan menyimpan status IP di database (blocked_ips), bukan menggunakan iptables, UFW, atau nftables.
-- Durasi blokir: Mendukung blokir sementara (otomatis terbuka setelah waktu tertentu) dan blokir permanen hingga dibuka oleh administrator.
-- Whitelist: Belum tersedia whitelist otomatis. Disarankan agar 127.0.0.1 dan IP administrator/SSH tidak dimasukkan ke daftar blokir.
-- Membuka blokir (Unblock IP): Dilakukan melalui dashboard aplikasi atau dengan mengubah status IP di database menjadi tidak aktif
+- Dilakukan di tingkat aplikasi (tabel `blocked_ips`), bukan dengan firewall seperti iptables atau UFW.
+- Blokir dari login web bersifat sementara. Blokir dari log SSH dan blokir manual berlaku sampai dibuka administrator.
+- IP yang diblokir ditolak saat login di portal client. Sesi yang sudah aktif dan layanan SSH tidak diputus.
+- Buka blokir melalui dashboard admin.
 
-## Cara Menguji Sistem (Lingkungan Lab)
+## Cara Menguji (Lingkungan Lab)
 
-Lakukan pengujian hanya pada server/VM lab milik sendiri yang terisolasi:
+Lakukan hanya pada perangkat sendiri yang terisolasi.
 
-1. **Uji deteksi brute-force SSH:** Lakukan beberapa kali percobaan login SSH gagal (melebihi `FAILED_THRESHOLD` dalam `WINDOW_SECONDS`) dari VM/container lab terpisah, lalu cek apakah alert dan blokir muncul di dashboard serta Telegram (jika aktif).
-2. **Uji log manual (opsional):** Tambahkan baris log simulasi ke file log uji (jangan mengubah log produksi), lalu pastikan dashboard memperbarui data sesuai `MONITOR_INTERVAL`.
+1. **Login web:** salah memasukkan password di portal client hingga mencapai ambang batas, lalu cek alert di dashboard.
+2. **Log SSH:** lakukan login SSH gagal ke server lab, lalu cek alert dan daftar blokir.
+
+Menjalankan pengujian otomatis:
+
+```bash
+source .venv/bin/activate
+python -m pytest -q
+```
 
 ## Troubleshooting
 
-- **`Permission denied` saat membaca log atau memblokir IP:** Pastikan user masuk grup `adm` atau jalankan `./start.sh` sesuai hak akses yang dibutuhkan (`sudo` bila perlu).
-- **File log tidak ditemukan:** Pastikan layanan SSH/Apache/Suricata aktif dan path pada `.env` sudah benar.
-- **Port `5000` sudah digunakan:** Ubah nilai `PORT` di `.env` atau cek proses yang memakai port tersebut dengan `ss -tulpn | grep 5000`.
-- **Aplikasi tidak bisa diakses / error saat startup:** Periksa log error aplikasi di `<isi lokasi file log aplikasi, mis. logs/app.log>`.
-- **Reset database:** `<Jelaskan langkah aman mereset DB, mis. hentikan aplikasi, hapus file .db atau jalankan skrip migrasi ulang.>`.
+- **Log tidak terbaca:** pastikan file log ada dan user memiliki izin membaca.
+- **Port 5000 sudah dipakai:** ubah `PORT` di `.env`.
+- **Error saat startup:** baca pesan di terminal, dan pastikan `DATABASE_URL` kosong jika memakai SQLite.
+- **Reset database SQLite:** hentikan aplikasi, lalu jalankan `rm data/minisoc.db`. Semua data akan terhapus, dan database baru dibuat saat aplikasi dijalankan lagi.
