@@ -77,3 +77,4 @@ def test_admin_sees_client_activity_from_separate_browser_sessions(app):
     events = admin_browser.get("/api/events").get_json()
     assert any(event["event_type"] == "client_login_success" for event in events)
     assert client_browser.get("/api/overview").status_code == 401
+
