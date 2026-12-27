@@ -1,6 +1,6 @@
 # Mini-SOC Dashboard
 
-Dashboard SOC sederhana berbasis Flask untuk memantau log SSH, Apache, dan Suricata, mendeteksi serangan brute-force, serta memblokir IP berbahaya.
+Dashboard SOC sederhana berbasis Flask untuk memantau log SSH, Apache, dan Suricata. Dashboard ini mendeteksi serangan brute-force dan memblokir IP yang mencurigakan.
 
 ## Fitur Utama
 
